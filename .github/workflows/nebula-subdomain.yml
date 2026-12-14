@@ -43,7 +43,7 @@ jobs:
           ' raw_app.json > app.yaml
 
           cat app.yaml
-          wasmer app deploy --owner "${WASMER_OWNER}" --app_name nebula2 --non-interactive --no-wait
+          wasmer app deploy --owner "${WASMER_OWNER}" --app-name nebula2 --non-interactive --no-wait
 
           echo "url=https://${NEW_SUBDOMAIN}" >> $GITHUB_OUTPUT
 
