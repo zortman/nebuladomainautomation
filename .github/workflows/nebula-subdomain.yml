@@ -2,7 +2,7 @@ name: Auto-Create Nebula Subdomain
 
 on:
   schedule:
-    - cron: "0 * * * *" # Runs every 5 minutes for testing (change to "0 */3 * * *" later)
+    - cron: "*/10 * * * *" # Runs every 5 minutes for testing (change to "0 */3 * * *" later)
   workflow_dispatch:     # Enables manual 1-click runs in the GitHub Actions tab
 
 jobs:
