@@ -1,0 +1,62 @@
+name: Auto-Create Nebula Subdomain
+
+on:
+  schedule:
+    # Note: GitHub's minimum cron interval is ~5 minutes, even when set to * * * * *
+    - cron: "* * * * *"
+  workflow_dispatch: # Enables manual 1-click runs in the GitHub Actions tab
+
+jobs:
+  deploy-and-log:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Wasmer CLI
+        run: |
+          curl https://wasmer.io -sSfL | sh
+          echo "$HOME/.wasmer/bin" >> $GITHUB_PATH
+
+      - name: Generate Random Nebula App & Deploy
+        id: deploy
+        env:
+          WASMER_TOKEN: ${{ secrets.WASMER_TOKEN }}
+          WASMER_OWNER: ${{ secrets.WASMER_OWNER }}
+        run: |
+          RAND_HEX=$(openssl rand -hex 4)
+          APP_NAME="nebula-${RAND_HEX}"
+          echo "Deploying app: ${APP_NAME}"
+
+          cat <<EOF > app.yaml
+          kind: wasmer.io/App.v0
+          owner: ${WASMER_OWNER}
+          name: ${APP_NAME}
+          package: wasmer/hello
+          EOF
+
+          DEPLOY_OUT=$(wasmer app deploy --non-interactive --no-wait 2>&1)
+          echo "$DEPLOY_OUT"
+
+          # Extract the generated .wasmer.app URL from Wasmer CLI output
+          DOMAIN_URL=$(echo "$DEPLOY_OUT" | grep -oE 'https://[a-zA-Z0-9.-]+\.wasmer\.app' | head -n 1)
+          if [ -z "$DOMAIN_URL" ]; then
+            DOMAIN_URL="https://${APP_NAME}.wasmer.app"
+          fi
+
+          echo "url=${DOMAIN_URL}" >> $GITHUB_OUTPUT
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+
+      - name: Append Subdomain to Google Doc
+        env:
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          GOOGLE_DOC_ID: ${{ secrets.GOOGLE_DOC_ID }}
+          NEW_DOMAIN: ${{ steps.deploy.outputs.url }}
+        run: python scripts/append_doc.py
