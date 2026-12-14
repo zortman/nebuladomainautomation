@@ -25,21 +25,15 @@ jobs:
           NEW_SUBDOMAIN="nebula-${RAND_HEX}.wasmer.app"
           echo "Adding ${NEW_SUBDOMAIN} to nebula2..."
 
-          # Fetch current domains on nebula2 so we append instead of overwriting
-          EXISTING_DOMAINS=$(wasmer app get ${WASMER_OWNER}/nebula2 2>/dev/null | grep -E '\.wasmer\.app' | sed 's/^[[:space:]-]*//' | sort -u)
+          # Fetch current app config as JSON and extract the inner app spec
+          wasmer app get ${WASMER_OWNER}/nebula2 --format json > raw_app.json
 
-          cat <<EOF > app.yaml
-          kind: wasmer.io/App.v0
-          owner: ${WASMER_OWNER}
-          name: nebula2
-          package: zortman/nebula
-          domains:
-          EOF
+          # Append the new subdomain to spec.domains without losing existing domains
+          jq --arg dom "$NEW_SUBDOMAIN" '
+            (.json_config | if type == "string" then fromjson else . end)
 
-          for d in $EXISTING_DOMAINS; do
-            echo "  - $d" >> app.yaml
-          done
-          echo "  - ${NEW_SUBDOMAIN}" >> app.yaml
+            | .spec.domains = ((.spec.domains // []) + [$dom] | unique)
+          ' raw_app.json > app.yaml
 
           cat app.yaml
           wasmer app deploy --non-interactive --no-wait
