@@ -2,7 +2,7 @@ name: Auto-Create Nebula Subdomain
 
 on:
   schedule:
-    - cron: "*/5 * * * *" # Runs every 5 minutes for testing
+    - cron: "*/5 * * * *" # Runs every 5 minutes for testing (change to "0 */3 * * *" later)
   workflow_dispatch:     # Enables manual 1-click runs in the GitHub Actions tab
 
 jobs:
@@ -58,3 +58,4 @@ jobs:
           curl -sL -X POST "$APPS_SCRIPT_URL" \
             -H "Content-Type: application/json" \
             -d "{\"domain\": \"$NEW_DOMAIN\"}"
+
