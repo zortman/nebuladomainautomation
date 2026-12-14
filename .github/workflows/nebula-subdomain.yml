@@ -2,7 +2,7 @@ name: Auto-Create Nebula Subdomain
 
 on:
   schedule:
-    - cron: "*/5 * * * *" # Runs every 5 minutes
+    - cron: "*/5 * * * *" # Runs every 5 minutes for testing
   workflow_dispatch:     # Enables manual 1-click runs in the GitHub Actions tab
 
 jobs:
@@ -45,17 +45,11 @@ jobs:
 
           echo "url=${DOMAIN_URL}" >> $GITHUB_OUTPUT
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Install Python dependencies
-        run: pip install -r requirements.txt
-
-      - name: Append Subdomain to Google Doc
+      - name: Send Domain to Google Doc via Apps Script
         env:
-          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
-          GOOGLE_DOC_ID: ${{ secrets.GOOGLE_DOC_ID }}
+          APPS_SCRIPT_URL: ${{ secrets.APPS_SCRIPT_URL }}
           NEW_DOMAIN: ${{ steps.deploy.outputs.url }}
-        run: python scripts/append_doc.py
+        run: |
+          curl -sL -X POST "$APPS_SCRIPT_URL" \
+            -H "Content-Type: application/json" \
+            -d "{\"domain\": \"$NEW_DOMAIN\"}"
