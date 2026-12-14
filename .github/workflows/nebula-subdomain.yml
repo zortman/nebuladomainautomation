@@ -13,9 +13,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Install Wasmer CLI
-        run: |
-          curl https://wasmer.io -sSfL | sh
-          echo "$HOME/.wasmer/bin" >> $GITHUB_PATH
+        uses: wasmerio/setup-wasmer@v1
 
       - name: Generate Random Nebula App & Deploy
         id: deploy
