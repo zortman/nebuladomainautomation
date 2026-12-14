@@ -25,18 +25,24 @@ jobs:
           NEW_SUBDOMAIN="nebula-${RAND_HEX}.wasmer.app"
           echo "Adding ${NEW_SUBDOMAIN} to nebula2..."
 
-          # Fetch current app config as JSON and extract the inner app spec
-          wasmer app get ${WASMER_OWNER}/nebula2 --format json > raw_app.json
+          # Fetch current app config as JSON
+          wasmer app get "${WASMER_OWNER}/nebula2" --format json > raw_app.json
 
-          # Append the new subdomain to spec.domains without losing existing domains
-          jq --arg dom "$NEW_SUBDOMAIN" '
-            (.json_config | if type == "string" then fromjson else . end)
+          # Locate the App.v1 config (whether nested or stringified), keep all fields, and append the new domain
+          jq --arg dom "$NEW_SUBDOMAIN" --arg owner "$WASMER_OWNER" '
+            (
+              [.. | strings | try fromjson catch empty] + [.. | objects]
+              | map(select(type == "object" and .kind == "wasmer.io/App.v1"))
+              | first
+            ) as $app
+            | ($app // error("Could not find App.v1 config in raw_app.json"))
+            | .owner = $owner
 
             | .spec.domains = ((.spec.domains // []) + [$dom] | unique)
           ' raw_app.json > app.yaml
 
           cat app.yaml
-          wasmer app deploy --non-interactive --no-wait
+          wasmer app deploy --owner "${WASMER_OWNER}" --non-interactive --no-wait
 
           echo "url=https://${NEW_SUBDOMAIN}" >> $GITHUB_OUTPUT
 
