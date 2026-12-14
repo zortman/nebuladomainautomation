@@ -28,7 +28,7 @@ jobs:
           # Fetch current app config as JSON
           wasmer app get "${WASMER_OWNER}/nebula2" --format json > raw_app.json
 
-          # Locate the App.v1 config, set top-level owner & name, and append the new domain
+          # Extract the current workload source hash and existing domains into App.v0 format
           jq --arg dom "$NEW_SUBDOMAIN" --arg owner "$WASMER_OWNER" '
             (
               [.. | strings | try fromjson catch empty] + [.. | objects]
@@ -36,10 +36,13 @@ jobs:
               | first
             ) as $app
             | ($app // error("Could not find App.v1 config in raw_app.json"))
-            | .owner = $owner
-            | .name = "nebula2"
-
-            | .spec.domains = ((.spec.domains // []) + [$dom] | unique)
+            | {
+                kind: "wasmer.io/App.v0",
+                owner: $owner,
+                name: "nebula2",
+                package: $app.spec.workload.source,
+                domains: ((($app.spec.domains // []) + [$dom]) | unique)
+              }
           ' raw_app.json > app.yaml
 
           cat app.yaml
